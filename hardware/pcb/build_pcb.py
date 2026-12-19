@@ -60,7 +60,7 @@ nc.SetViaDrill(mm(0.3))
 PARTS = [
     ('U1', 'RF_Module', 'ESP32-C3-WROOM-02', 'ESP32-C3-WROOM-02-N4', 'C2934560', 30, 15, 0,
      {'1': '+3V3', '2': 'EN', '3': 'RX', '4': 'TX', '7': 'IO8', '8': 'IO9', '9': 'GND', '19': 'GND',
-      '16': 'IO2', '13': 'USB_DN', '14': 'USB_DP'}),
+      '16': 'IO2', '13': 'USB_DN', '14': 'USB_DP', '10': 'BTN_IO', '11': 'LED_IO', '12': 'SCL', '15': 'SDA'}),
     # USB-C, mouth on the right edge. The plug ties its VBUS (and GND) contacts together,
     # so one VBUS pad is enough; the other pair (A4/B9) is left unconnected.
     ('J1', 'Connector_USB', 'USB_C_Receptacle_HRO_TYPE-C-31-M-12', 'TYPE-C-31-M-12', 'C165948', 56, 17, 90,
@@ -95,7 +95,22 @@ PARTS = [
     ('Q2', 'Package_TO_SOT_SMD', 'SOT-23', 'MMBT2222A', 'C8512', 13.0, 18.0, 0, {'1': 'Q2_B', '2': 'GND', '3': 'Q2_C'}),
     ('R4', 'Resistor_SMD', 'R_0603_1608Metric', '1k', 'C21190', 16.2, 13.5, 0, {'1': 'Q2_B', '2': 'TX'}),
     ('R5', 'Resistor_SMD', 'R_0603_1608Metric', '10k', 'C25804', 9.2, 17.05, 0, {'1': 'GND', '2': 'Q2_B'}),
-    ('R6', 'Resistor_SMD', 'R_0603_1608Metric', '220', 'C22962', 13.94, 21.2, 90, {'1': 'BUS_P', '2': 'Q2_C'}),
+    # 470 not 220: proven on a CS-F34DD1E5 bus (220 untested there; 1k reached the unit but failed our echo check)
+    ('R6', 'Resistor_SMD', 'R_0603_1608Metric', '470', 'C23179', 13.94, 21.2, 90, {'1': 'BUS_P', '2': 'Q2_C'}),
+    # Front-panel button (IO10) and its LED (IO20) on screw terminals, so a panel button wires in without soldering.
+    # Button: 1k series + 100n to GND against ESD/noise on the lead; firmware uses the internal pull-up.
+    ('J3', 'TerminalBlock_Phoenix', 'TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal', 'KF301-5.0-2P', 'C474881', 24.0, 40.0, 0,
+     {'1': 'BTN', '2': 'GND'}),
+    ('R14', 'Resistor_SMD', 'R_0603_1608Metric', '1k', 'C21190', 34.0, 25.5, 0, {'1': 'BTN', '2': 'BTN_IO'}),
+    ('C6', 'Capacitor_SMD', 'C_0603_1608Metric', '100nF', 'C14663', 22.0, 30.5, 90, {'1': 'BTN', '2': 'GND'}),
+    ('J4', 'TerminalBlock_Phoenix', 'TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal', 'KF301-5.0-2P', 'C474881', 35.5, 40.0, 0,
+     {'1': 'LED', '2': 'GND'}),
+    ('R16', 'Resistor_SMD', 'R_0603_1608Metric', '220', 'C22962', 38.5, 33.0, 0, {'1': 'LED', '2': 'LED_IO'}),
+    # I2C display socket, Qwiic/PiicoDev/STEMMA QT pinout (1 GND, 2 3V3, 3 SDA, 4 SCL): SDA IO3, SCL IO21.
+    ('J5', 'Connector_JST', 'JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal', 'SM04B-SRSS-TB', 'C160404', 48.0, 42.6, 0,
+     {'1': 'GND', '2': '+3V3', '3': 'SDA', '4': 'SCL'}),
+    ('R17', 'Resistor_SMD', 'R_0603_1608Metric', '4.7k', 'C23162', 52.0, 36.0, 90, {'1': 'SDA', '2': '+3V3'}),
+    ('R18', 'Resistor_SMD', 'R_0603_1608Metric', '4.7k', 'C23162', 52.0, 32.0, 90, {'1': 'SCL', '2': '+3V3'}),
 ]
 
 FP = {}
@@ -124,7 +139,7 @@ for ref, lib, name, value, lcsc, x, y, rot, pads in PARTS:
     f.Reference().SetVisible(False)  # dense board: no designators on the silkscreen
 
 # M3 mounting holes in the empty bottom area
-for i, (x, y) in enumerate([(20.0, 42.0), (55.5, 42.0)]):
+for i, (x, y) in enumerate([(16.5, 42.0), (56.0, 42.0)]):
     h = pcbnew.FootprintLoad(LIB + 'MountingHole.pretty', 'MountingHole_3.2mm_M3')
     h.SetReference('H%d' % (i + 1))
     h.Reference().SetVisible(False)
@@ -230,6 +245,30 @@ track('Q2_C', [(13.94, 18.0), (13.94, 20.425)], 0.4)
 track('BUS_P', [(4.0, 40.0), (4.0, 11.05), (7.825, 11.05)], W['BUS'])
 track('BUS_P', [(13.94, 21.975), (13.94, 22.8), (4.0, 22.8)], W['BUS'])
 
+# Front-panel button and LED: escape right from module pins 10/11, then down to the screw terminals.
+track('BTN_IO', [(38.75, 21.0), (39.9, 21.0), (39.9, 25.5), (34.78, 25.5)], W['SIG'])
+track('BTN', [(33.22, 25.5), (24.0, 25.5), (24.0, 40.0)], W['SIG'])
+track('BTN', [(22.0, 31.28), (24.0, 31.28)], W['SIG'])            # C6 filter cap
+track('LED_IO', [(38.75, 19.5), (41.2, 19.5), (41.2, 33.0), (39.28, 33.0)], W['SIG'])
+track('LED', [(37.72, 33.0), (35.5, 33.0), (35.5, 40.0)], W['SIG'])
+# I2C socket: SCL on top from pin 12; SDA (pin 15) and +3V3 drop to the bottom layer to pass the other signals.
+track('SCL', [(38.75, 18.0), (42.5, 18.0), (42.5, 29.5), (49.5, 29.5), (49.5, 40.6)], W['SIG'])
+track('SCL', [(52.0, 32.78), (49.5, 32.78)], W['SIG'])            # R18 pull-up
+track('SDA', [(38.75, 13.5), (40.3, 13.5)], W['SIG'])
+via('SDA', 40.3, 13.5)
+track('SDA', [(40.3, 13.5), (40.3, 37.5), (51.6, 37.5), (52.0, 37.9)], W['SIG'], BCU)
+via('SDA', 48.5, 37.5)
+track('SDA', [(48.5, 37.5), (48.5, 40.6)], W['SIG'])
+via('SDA', 52.0, 37.9)
+track('SDA', [(52.0, 37.9), (52.0, 36.78)], W['SIG'])             # R17 pull-up
+track('+3V3', [(43.1, 12.0), (43.1, 34.2), (53.4, 34.2)], 0.3, BCU)
+via('+3V3', 47.5, 34.2)
+track('+3V3', [(47.5, 34.2), (47.5, 40.6)], 0.3)
+via('+3V3', 53.4, 34.2)
+track('+3V3', [(53.4, 31.22), (53.4, 35.22)], 0.3)
+track('+3V3', [(53.4, 31.22), (52.0, 31.22)], 0.3)
+track('+3V3', [(53.4, 35.22), (52.0, 35.22)], 0.3)
+
 # Ground: short stubs from each ground pad to a via into the ground planes
 for netname, pad_xy, v_xy in [
     ('GND', (45.36, 16.0), (44.2, 16.0)),
@@ -249,13 +288,15 @@ for netname, pad_xy, v_xy in [
     ('GND', (12.48, 2.2), (13.4, 2.6)),
     ('GND', (21.25, 21.0), (19.8, 21.0)),
     ('GND', (9.0, 27.0), (10.7, 27.0)),
+    ('GND', (22.0, 29.72), (20.8, 29.2)),
+    ('GND', (46.5, 40.6), (45.3, 39.2)),
 ]:
     track(netname, [pad_xy, v_xy], W['GND'])
     via(netname, *v_xy)
 track('GND', [(51.11, 1.0), (50.0, 2.6), (49.35, 3.2)], 0.3)  # LED cathode to LDO ground
 # stitching vias tie the two ground planes together
-for xy in [(25, 30), (35, 30), (45, 30), (55, 32), (25, 38), (32, 44), (45, 42), (50, 44), (16, 30), (13, 29.5),
-           (58, 18), (42, 22), (30, 24), (40, 26), (2, 30), (14, 44)]:
+for xy in [(25, 30), (32, 30), (45, 32), (55, 32), (27, 35.2), (32, 44), (45, 42), (16, 30), (13, 29.5),
+           (58, 18), (46, 24), (30, 24), (2, 30), (14, 44), (46, 36), (38.5, 35.4)]:
     via('GND', *xy)
 
 # ---------------------------------------------------------------- outline and ground planes
@@ -293,11 +334,17 @@ def silk(text, x, y, size=1.0, layer=pcbnew.F_SilkS, bold=False):
     B.Add(t)
 
 
-silk('AIRE PANASONIC  R1/R2', 30.0, 33.0, 1.4, bold=True)
-silk('ESP32-C3  v1  2026-11', 30.0, 35.4, 0.9)
-silk('+ ROJO', 3.4, 32.0, 0.9, bold=True)
-silk('- MARRON', 10.4, 33.6, 0.9, bold=True)
-silk('BUS AIRE', 6.6, 30.4, 0.7)
+silk('PANASONIC RD BUS', 32.5, 27.6, 1.2, bold=True)
+silk('ESP32-C3 v1-ed 2026-12', 32.5, 29.6, 0.8)
+silk('+', 4.0, 32.6, 1.2, bold=True)
+silk('-', 9.08, 32.6, 1.2, bold=True)
+silk('AC BUS', 6.6, 30.4, 0.7)
+silk('NOT ISOLATED', 8.0, 21.9, 0.7)
+silk('BTN', 24.0, 36.6, 0.8, bold=True)
+silk('0V', 29.08, 36.6, 0.8)
+silk('LED+', 35.5, 36.6, 0.8, bold=True)
+silk('0V', 40.58, 36.6, 0.8)
+silk('I2C', 45.6, 38.0, 0.7)
 silk('RST', 3.6, 0.9, 0.7)
 silk('BOOT', 10.6, 0.9, 0.7)
 silk('USB-C 5V', 55.0, 24.5, 0.8)

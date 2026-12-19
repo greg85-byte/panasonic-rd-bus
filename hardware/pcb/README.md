@@ -1,5 +1,18 @@
 # AC board v1 (ESP32-C3)
 
+> **Fork `v1-ed` (greg85-byte, 2026-12-19).** Upstream's v1 with these changes, for a Panasonic CS-F34DD1E5
+> ducted unit (wall controller A75C2742, ~11.4 V on a meter, carrier ~18.85 kHz):
+> - **R6 220 → 470 Ω** (C23179): proven on that bus; 220 untested there.
+> - **J3 BTN / J4 LED+** screw terminals (same KF301 part as J2) for a front-panel illuminated button:
+>   button on **GPIO10** through R14 1k with C6 100 nF to GND (use the internal pull-up), LED on **GPIO20**
+>   through R16 220 Ω. Both terminals' second pin is GND.
+> - **J5 I²C socket**, JST-SH 4-pin (C160404), Qwiic/PiicoDev/STEMMA QT pinout (1 GND, 2 3V3, 3 SDA, 4 SCL):
+>   **SDA GPIO3, SCL GPIO21**, 4.7k pull-ups R17/R18. Plug an SSD1306 module cable straight in.
+> - English silkscreen (`+`/`-` bus, `NOT ISOLATED`), H1 moved to x 16.5, H2 to x 56 (mm, from the top-left).
+> - `make_fab.sh` also runs on Linux (`KICAD_FP=/path/to/kicad-footprints/ ./make_fab.sh`).
+> DRC 0 errors, 0 unconnected (KiCad 10.0.9). Untested hardware: check J5's rotation in JLCPCB's placement
+> viewer (not in `ROT_FIX`).
+
 A 60 × 46 mm two-layer board that replaces the breadboard: an
 ESP32-C3-WROOM-02 module, USB-C (power + flashing), and the receive/transmit
 circuit proven on the W18BD3P bus. JLCPCB solders everything except the screw
@@ -32,7 +45,7 @@ terminal, which they hand-solder too if you leave it in the BOM.
    checkout) or a **DDP** courier. Pay.
 
 Estimated cost (2026-11-21, before VAT/shipping): about **$55–65 for 5 boards**,
-most of it the ESP32 module and the extended-part fees.
+most of it the ESP32 module and the extended-part fees. (Fork: J5 adds one more extended part.)
 
 ## Bringing a board up
 

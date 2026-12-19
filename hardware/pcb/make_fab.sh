@@ -1,11 +1,18 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 # Build the board, check it, and write the JLCPCB order files into fab/.
-#   KICAD=/path/to/KiCad.app/Contents ./make_fab.sh
+#   macOS: KICAD=/path/to/KiCad.app/Contents ./make_fab.sh
+#   Linux: KICAD_FP=/path/to/kicad-footprints/ ./make_fab.sh   (kicad-cli and pcbnew from the KiCad 10 package)
 set -e
 cd "$(dirname "$0")"
-K=${KICAD:-/Volumes/KiCad/KiCad/KiCad.app/Contents}
-CLI=$K/MacOS/kicad-cli
-PY=$K/Frameworks/Python.framework/Versions/3.9/bin/python3
+if [ "$(uname)" = Darwin ]; then
+  K=${KICAD:-/Volumes/KiCad/KiCad/KiCad.app/Contents}
+  CLI=$K/MacOS/kicad-cli
+  PY=$K/Frameworks/Python.framework/Versions/3.9/bin/python3
+else
+  CLI=kicad-cli
+  PY=python3
+  export KICAD_FP=${KICAD_FP:-/usr/share/kicad/footprints/}
+fi
 
 "$PY" build_pcb.py 2>&1 | grep -v "wxApp\|traits\|memory leak" || true
 "$CLI" pcb drc --format json --severity-error -o fab_drc.json --exit-code-violations panasonic_rd.kicad_pcb >/dev/null
